@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Activity Tasks Manager</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --accent: #00d2ff;
+            --bg: #030712;
+            --glass: rgba(17, 24, 39, 0.7);
+            --border: rgba(255, 255, 255, 0.1);
+            --high: #f87171;
+            --medium: #fbbf24;
+            --low: #4ade80;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at 50% 50%, #1e1b4b, #030712);
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 280px 1fr 320px;
+            gap: 24px;
+            padding: 24px;
+            height: calc(100vh - 48px);
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+            padding-bottom: 50px;
+        }
+        .column::-webkit-scrollbar { width: 0px; }
+
+        .glass-panel {
+            background: var(--glass);
+            backdrop-filter: blur(25px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 10px rgba(99, 102, 241, 0.1); border-color: var(--border); }
+            50% { box-shadow: 0 0 30px rgba(99, 102, 241, 0.4); border-color: var(--primary); }
+            100% { box-shadow: 0 0 10px rgba(99, 102, 241, 0.1); border-color: var(--border); }
+        }
+        .timer-active { animation: pulse-glow 2s infinite ease-in-out; }
+
+        .timer-display {
+            font-size: 3.5rem;
+            font-weight: 800;
+            text-align: center;
+            margin: 10px 0;
+            background: linear-gradient(to bottom, #fff, #a5b4fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .task-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 18px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .task-card:hover { transform: scale(1.02) translateX(5px); background: rgba(255, 255, 255, 0.07); }
+        .task-card.high { border-left: 8px solid var(--high); background: linear-gradient(90deg, rgba(248, 113, 113, 0.07) 0%, transparent 100%); }
+        .task-card.medium { border-left: 8px solid var(--medium); background: linear-gradient(90deg, rgba(251, 191, 36, 0.07) 0%, transparent 100%); }
+        .task-card.low { border-left: 8px solid var(--low); }
+        .task-card.completed { opacity: 0.2; filter: grayscale(1); border-left-color: #64748b; }
+
+        .btn {
+            background: var(--primary);
+            border: none;
+            color: white;
+            padding: 12px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: 0.2s;
+        }
+        .btn:hover { transform: translateY(-2px); filter: brightness(1.2); }
+        .btn-done { background: #22c55e; padding: 8px 14px; font-size: 0.8rem; }
+        .btn-del { background: transparent; border: 1px solid rgba(248, 113, 113, 0.2); color: #f87171; padding: 8px 12px; }
+
+        input, select { background: rgba(0,0,0,0.4); border: 1px solid var(--border); color: white; padding: 14px; border-radius: 14px; width: 100%; margin-bottom: 10px; box-sizing: border-box; }
+
+        .tab {
+            padding: 12px; border-radius: 12px; cursor: pointer; margin-bottom: 5px; transition: 0.2s; font-size: 0.9rem; opacity: 0.5;
+        }
+        .tab.active { background: rgba(99, 102, 241, 0.15); color: var(--primary); opacity: 1; font-weight: 700; border-right: 3px solid var(--primary); }
+
+        .badge { font-size: 0.6rem; padding: 2px 8px; border-radius: 6px; font-weight: 800; background: rgba(255,255,255,0.1); margin-bottom: 4px; display: inline-block; }
+        .progress-fill { height: 10px; background: linear-gradient(90deg, #6366f1, #00d2ff); border-radius: 10px; transition: width 1s ease; }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    <div class="column animate__animated animate__fadeInLeft">
+        <div class="glass-panel">
+            <h2 style="margin:0 0 15px 0; font-size:0.9rem; color:var(--primary);">Activity Progress</h2>
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.8rem;">
+                <span>Completion</span>
+                <span id="perc">0%</span>
+            </div>
+            <div style="height:10px; background:rgba(255,255,255,0.1); border-radius:10px;">
+                <div id="bar" class="progress-fill" style="width:0%"></div>
+            </div>
+        </div>
+
+        <div class="glass-panel">
+            <h2 style="margin:0 0 15px 0; font-size:0.9rem; color:var(--primary);">Filters</h2>
+            <div class="tab active" onclick="setFilter('all', this)">All Tasks</div>
+            <div class="tab" onclick="setFilter('pending', this)">Immediate</div>
+            <div class="tab" onclick="setFilter('today', this)">Due Today</div>
+            <div class="tab" onclick="setFilter('overdue', this)" style="color:var(--high);">Overdue</div>
+            <div class="tab" onclick="setFilter('completed', this)">Archive</div>
+        </div>
+    </div>
+
+    <div class="column">
+        <div class="glass-panel">
+            <h2 style="margin:0 0 15px 0; font-size:1.2rem; font-weight:800;">Activity Tasks Manager</h2>
+            <form method="post" action="/add" style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                <input type="text" name="title" placeholder="What needs to be done?" style="grid-column: span 2;" required>
+                <select name="priority">
+                    <option value="High">High Priority</option>
+                    <option value="Medium" selected>Medium Priority</option>
+                    <option value="Low">Low Priority</option>
+                </select>
+                <input type="date" name="date" id="datePicker">
+                <button type="submit" class="btn" style="grid-column: span 2;">Add New Task</button>
+            </form>
+        </div>
+
+        <div id="taskList"></div>
+    </div>
+
+    <div class="column animate__animated animate__fadeInRight">
+        <div class="glass-panel" id="timerPanel">
+            <h2 style="text-align:center; margin:0; font-size:0.8rem; opacity:0.5;">FOCUS TIMER</h2>
+            <div class="timer-display" id="clock">25:00</div>
+            <div style="display:flex; gap:10px; justify-content:center;">
+                <button class="btn" onclick="toggleTimer()" id="tBtn">START</button>
+                <button class="btn btn-del" style="border-color:var(--border); color:white;" onclick="resetTimer()">RESET</button>
+            </div>
+        </div>
+
+        <div class="glass-panel">
+            <h2 style="margin:0 0 10px 0; font-size:0.8rem; color:var(--primary);">ACTIVITY LOG</h2>
+            <div id="log" style="font-size:0.75rem; opacity:0.4; line-height:1.6; font-family:monospace;">
+                > View: <span id="logFilter">All Tasks</span><br>
+                > Status: Ready<br>
+                > Mode: Chronological
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const tasks = {{ tasks | tojson }};
+    let currentFilter = "all";
+    document.getElementById('datePicker').valueAsDate = new Date();
+
+    function updateStats() {
+        const total = tasks.length;
+        const done = tasks.filter(t => t.completed).length;
+        const p = total === 0 ? 0 : Math.round((done / total) * 100);
+        document.getElementById('bar').style.width = p + "%";
+        document.getElementById('perc').innerText = p + "%";
+    }
+
+    let time = 25 * 60; let tId = null;
+    function toggleTimer() {
+        const btn = document.getElementById('tBtn');
+        const panel = document.getElementById('timerPanel');
+        if (tId) { clearInterval(tId); tId = null; btn.innerText = "START"; panel.classList.remove('timer-active'); }
+        else { btn.innerText = "PAUSE"; panel.classList.add('timer-active'); tId = setInterval(() => { time--; renderTime(); if(time <= 0) clearInterval(tId); }, 1000); }
+    }
+    function resetTimer() { time = 25 * 60; renderTime(); }
+    function renderTime() {
+        const m = Math.floor(time / 60); const s = time % 60;
+        document.getElementById('clock').innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function setFilter(f, el) {
+        currentFilter = f;
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('logFilter').innerText = el.innerText;
+        renderTasks();
+    }
+
+    function renderTasks() {
+        const container = document.getElementById("taskList");
+        container.innerHTML = "";
+        const today = new Date().toISOString().split("T")[0];
+
+        let filtered = tasks.filter(t => {
+            if (currentFilter === "all") return true;
+            if (currentFilter === "completed") return t.completed;
+            if (currentFilter === "pending") return !t.completed;
+            if (currentFilter === "today") return t.date === today && !t.completed;
+            if (currentFilter === "overdue") return t.date && t.date < today && !t.completed;
+        });
+
+        filtered.sort((a, b) => {
+            if (a.completed !== b.completed) return a.completed ? 1 : -1;
+            if (['pending', 'today', 'overdue'].includes(currentFilter)) {
+                if (a.date && b.date) return a.date.localeCompare(b.date);
+                if (a.date) return -1;
+                if (b.date) return 1;
+            }
+            return 0;
+        });
+
+        if (filtered.length === 0) {
+            let msg = "NO TASKS FOUND";
+            if (currentFilter === "overdue") msg = "ALL TASKS ON SCHEDULE";
+            if (currentFilter === "today") msg = "NO TASKS FOR TODAY";
+            if (currentFilter === "completed") msg = "ARCHIVE IS EMPTY";
+            if (currentFilter === "pending") msg = "ALL TASKS FINISHED";
+            
+            container.innerHTML = `<div class="animate__animated animate__fadeIn" style="text-align:center; padding:60px; opacity:0.3; letter-spacing:1px; font-weight:600;">${msg}</div>`;
+            updateStats();
+            return;
+        }
+
+        filtered.forEach((t, i) => {
+            const div = document.createElement("div");
+            div.className = `task-card animate__animated animate__fadeInUp ${t.priority.toLowerCase()} ${t.completed ? 'completed' : ''}`;
+            div.style.animationDelay = `${i * 0.05}s`;
+
+            div.innerHTML = `
+                <div>
+                    <span class="badge">${t.priority.toUpperCase()}</span>
+                    <div style="font-weight:700; font-size:1.1rem; margin-top:2px;">${t.title}</div>
+                    <div style="font-size:0.7rem; opacity:0.6; margin-top:4px;">
+                        ${t.date === today ? '<span style="color:var(--high)">⚡ TODAY</span>' : (t.date ? t.date : 'NO DATE')}
+                        ${(t.date && t.date < today && !t.completed) ? ' • <span style="color:var(--high)">⚠ OVERDUE</span>' : ''}
+                    </div>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    ${!t.completed ? `<form method="post" action="/complete/${t.id}"><button class="btn btn-done">DONE</button></form>` : ''}
+                    <form method="post" action="/delete/${t.id}"><button class="btn btn-del">×</button></form>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+        updateStats();
+    }
+
+    renderTasks();
+</script>
+</body>
+</html>
